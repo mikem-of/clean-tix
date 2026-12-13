@@ -37,8 +37,9 @@ const bookmarkletCode = () => {
 
         const wait = (ms) => new Promise(resolve => setTimeout(resolve, ms));
 
-        // Pressing the header "toggle all" button twice opens every row. If the second
-        // press reduced the visible work-type rows, it closed them, so press once more.
+        /* Pressing the header "toggle all" button twice opens every row. If the second
+           press reduced the visible work-type rows, it closed them, so press once more.
+           Use block comments only: bookmarklets are flattened to a single line. */
         async function expandAllRows(matrixContainer$) {
             const visibleRows = () => matrixContainer$.find('.type-of-work-title:visible').length;
             const toggleAll = () => matrixContainer$.find('.matrix-cell-component-filter > .toggle').get(0);
@@ -67,8 +68,8 @@ const bookmarkletCode = () => {
                 subtree: true
             };
 
-            // Pause the observer while merging: hiding rows mutates attributes, which
-            // would otherwise retrigger the observer in an endless loop.
+            /* Pause the observer while merging: hiding rows mutates attributes, which
+               would otherwise retrigger the observer in an endless loop. */
             const observer = new MutationObserver((mutationsList) => {
                 if (mutationsList.some(m => m.target.classList.contains('matrix-component'))) {
                     safeMerge();
