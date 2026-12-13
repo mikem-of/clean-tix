@@ -1,5 +1,5 @@
 const bookmarkletCode = () => {
-    const version = 'v3.0.0';
+    const version = 'v3.1.1';
 
     const loadjQuery = (callback) => {
         const script = document.createElement('script');
@@ -40,7 +40,8 @@ const bookmarkletCode = () => {
             if (ariaExpanded !== undefined) {
                 return ariaExpanded === 'true';
             }
-            return row$.next().find('.type-of-work-title').length > 0;
+            const next$ = row$.next();
+            return next$.is(':visible') && next$.find('.type-of-work-title').length > 0;
         }
 
         function expandAllRows(matrixContainer$) {
