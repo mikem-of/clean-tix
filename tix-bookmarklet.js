@@ -84,7 +84,6 @@ const bookmarkletCode = () => {
             const styles =
                 '.weeknr { background-color: antiquewhite !important; font-size: 0.7em !important; font-style: italic; } ' +
                 '.type-of-work-title .toggle {visibility: hidden !important; pointer-events: none !important;} ' +
-                '.nested-matrix-row-component-level-2>div:first-child {margin-left:20px !important;} ' +
                 '.is-focussed, .is-focussed .input { background-color: lightyellow !important;} ' +
                 '.input { transition: none !important;} ' +
                 '.input:focus, .input:hover { outline-style: auto !important; outline-offset: -2px !important; box-shadow: none !important;}' +
