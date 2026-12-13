@@ -60,19 +60,32 @@ const bookmarkletCode = () => {
         if (!cleaned) {
 
             const matrixContainer$ = $('.webGrid:eq(0)');
-            mergeMatrixRows(matrixContainer$);
-            expandAllRows(matrixContainer$).then(() => mergeMatrixRows(matrixContainer$));
-
-            const observer = new MutationObserver((mutationsList, observer) => {
-                if (mutationsList.filter(m => m.target.classList.contains('matrix-component')).length > 0) {
-                    mergeMatrixRows(matrixContainer$);
-                }
-            });
-            observer.observe(document.getElementsByClassName('webGrid')[0], {
+            const webGrid = document.getElementsByClassName('webGrid')[0];
+            const observerOptions = {
                 attributes: true,
                 childList: false,
                 subtree: true
+            };
+
+            // Pause the observer while merging: hiding rows mutates attributes, which
+            // would otherwise retrigger the observer in an endless loop.
+            const observer = new MutationObserver((mutationsList) => {
+                if (mutationsList.some(m => m.target.classList.contains('matrix-component'))) {
+                    safeMerge();
+                }
             });
+            const safeMerge = () => {
+                observer.disconnect();
+                try {
+                    mergeMatrixRows(matrixContainer$);
+                } finally {
+                    observer.takeRecords();
+                    observer.observe(webGrid, observerOptions);
+                }
+            };
+
+            safeMerge();
+            expandAllRows(matrixContainer$).then(safeMerge);
 
             matrixContainer$.on('focus', '.matrix-component .input', (el) => {
                 const index = $(el.currentTarget).parents('.matrix-cell-component').index() + 1;
