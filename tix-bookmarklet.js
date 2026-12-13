@@ -37,47 +37,24 @@ const bookmarkletCode = () => {
 
         const wait = (ms) => new Promise(resolve => setTimeout(resolve, ms));
 
-        // Toggle state is not reliably exposed in the DOM. Prefer the header "toggle all"
-        // button (pressing it twice opens everything); otherwise click each row toggle.
-        // In both cases a click that reduced the visible work-type rows is undone.
+        // Pressing the header "toggle all" button twice opens every row. If the second
+        // press reduced the visible work-type rows, it closed them, so press once more.
         async function expandAllRows(matrixContainer$) {
-            const matrix$ = () => matrixContainer$.find('.matrix-component:eq(0)');
-            const visibleRows = () => matrix$().find('.type-of-work-title:visible').length;
-            const headerSelector = '.matrix-component-header .toggle, .matrix-row-component.header .toggle';
+            const visibleRows = () => matrixContainer$.find('.type-of-work-title:visible').length;
+            const toggleAll = () => matrixContainer$.find('.matrix-cell-component-filter > .toggle').get(0);
 
-            const toggleAll = matrixContainer$.find(headerSelector).get(0);
-            if (toggleAll) {
-                toggleAll.click();
-                await wait(300);
-                const afterFirst = visibleRows();
-                toggleAll.click();
-                await wait(300);
-                if (visibleRows() < afterFirst) {
-                    toggleAll.click();
-                    await wait(300);
-                }
+            if (!toggleAll()) {
                 return;
             }
-
-            const processed = new Set();
-            let pending;
-            do {
-                pending = matrix$().find('.toggle').not('.type-of-work-title .toggle').not(headerSelector).toArray()
-                    .filter(el => !processed.has(el));
-                for (const el of pending) {
-                    processed.add(el);
-                    if (!el.isConnected) {
-                        continue;
-                    }
-                    const before = visibleRows();
-                    el.click();
-                    await wait(250);
-                    if (visibleRows() < before) {
-                        el.click();
-                        await wait(250);
-                    }
-                }
-            } while (pending.length);
+            toggleAll().click();
+            await wait(300);
+            const afterFirst = visibleRows();
+            toggleAll()?.click();
+            await wait(300);
+            if (visibleRows() < afterFirst) {
+                toggleAll()?.click();
+                await wait(300);
+            }
         }
 
         if (!cleaned) {
