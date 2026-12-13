@@ -18,9 +18,19 @@ const bookmarkletCode = () => {
             matrix$.find('.type-of-work-title:contains(Direct hours)').each((v, el) => {
                 const $el = $(el);
                 const $topLevel = $el.parent().parent().prev();
-                const startIndexName = $topLevel.text().search(/[a-zA-Z]/);
-                const dsc = $topLevel.text().substring(startIndexName);
-                $el.find('.title-part-item').append(': ' + dsc);
+                const $description = $topLevel.find('.title-part-item.is-title-part-item-description:eq(0)');
+                let dsc;
+                if ($description.length) {
+                    dsc = $description.text().trim();
+                } else {
+                    const startIndexName = $topLevel.text().search(/[a-zA-Z]/);
+                    dsc = $topLevel.text().substring(startIndexName);
+                }
+                const $title = $el.find('.title-part-item:eq(0)');
+                const suffix = ': ' + dsc;
+                if (!$title.text().trim().endsWith(suffix)) {
+                    $title.append(suffix);
+                }
                 $topLevel.hide();
             });
         }
@@ -60,15 +70,20 @@ const bookmarkletCode = () => {
 
             const ufoTitle$ = $('<span class="ufo-title"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABEAAAAPCAMAAAA1b9QjAAAAAXNSR0IArs4c6QAAAARnQU1BAACxjwv8YQUAAAASUExURcDAwAD//////wAAAICAgAAAAOyIeQwAAAAGdFJOU///////ALO/pL8AAAAJcEhZcwAAFiQAABYkAZsVxhQAAABSSURBVChTXc3RFkAhBERRxP//8p0hqXueamdF4h9FUN1YiqqO9gyQ2mJGhJYsZIxYgvnWmSFegsOZ8S1si18iXPmI+9mF8LzwRUaN1DygkiniA5isAyT9Q9fKAAAAAElFTkSuQmCC" /> UFO</span>');
 
-            $('.icons-right').prepend([ufoTitle$, ufoBtn$, toggleSidePanelBtn$]);
+            const contentHeader = document.querySelector('afas-content-header');
+            if (contentHeader) {
+                const actions$ = $('<span class="clean-tix-actions" slot="suffix-actions"></span>').append([ufoTitle$, ufoBtn$, toggleSidePanelBtn$]);
+                $(contentHeader).prepend(actions$);
+            } else {
+                $('.icons-right').prepend([ufoTitle$, ufoBtn$, toggleSidePanelBtn$]);
+            }
 
             const cleanTixVersion$ = $('<div class="clean-tix-version"><a href="https://waterstraal.github.io/clean-tix/" target="_blank">Clean TIX ' + version + '</a></div>');
             $('body').append([cleanTixVersion$]);
 
             const styles =
                 '.weeknr { background-color: antiquewhite !important; font-size: 0.7em !important; font-style: italic; } ' +
-                '.type-of-work-title .toggle {display: none !important;} ' +
-                '.nested-matrix-row-component-level-2>div:first-child {margin-left:20px !important;} ' +
+                '.type-of-work-title .toggle {visibility: hidden !important; pointer-events: none !important;} ' +
                 '.is-focussed, .is-focussed .input { background-color: lightyellow !important;} ' +
                 '.input { transition: none !important;} ' +
                 '.input:focus, .input:hover { outline-style: auto !important; outline-offset: -2px !important; box-shadow: none !important;}' +
@@ -77,7 +92,8 @@ const bookmarkletCode = () => {
                 '.title__day-name { visibility: hidden !important; }  ' +
                 '.title__day-name:first-letter { visibility: visible !important; }  ' +
                 '.enlarge-icon { display: none !important; }  ' +
-                '.icons-right > * { cursor: pointer !important; }  ' +
+                '.icons-right > *, .clean-tix-actions > * { cursor: pointer !important; }  ' +
+                '.clean-tix-actions { display: inline-flex; align-items: center; gap: 8px; margin-right: 8px; }  ' +
                 '.clean-tix-version { text-align:center; padding: 4px; }  ' +
                 '.clean-tix-version a { color:lightgray; font-size:10px; }  ' +
                 '.rea-list-icon.remove, .ufo-title { display:none; } ' +
@@ -85,9 +101,10 @@ const bookmarkletCode = () => {
                 '.ufo #P_C_W_Gridform_Grid { border: 1px solid #343434; border-radius: 10px; overflow: hidden; }' +
                 '.ufo .partheader, .ufo .pagetitle, .ufo .masterheaderback { display: none; }' +
                 '.ufo .ufo-title { display: initial; position: absolute; left: 8px; padding-top: 3px; }' +
+                '.ufo .clean-tix-actions .ufo-title { display: inline-flex; align-items: center; gap: 4px; position: static; padding-top: 0; }' +
                 '.ufo .ufo-title img { display: inline-block; }' +
-                '.ufo .webGrid-header-bar { position: relative; }' +
-                '.ufo .matrix-row-component:not(.nested-matrix-row-component-level-last), .ufo .is-aggregation, .ufo .webGrid .matrix-component>.matrix-row-component.header { background: #F0F0F0 !important; color: #000000 !important; } ' +
+                '.ufo .webGrid-header-bar, .ufo afas-content-header { position: relative; }' +
+                '.ufo .matrix-row-component:not(.nested-matrix-row-component-level-last), .ufo .is-aggregation, .ufo .webGrid .matrix-component>.matrix-row-component.header, .ufo .matrix-component-header .matrix-row-component { background: #F0F0F0 !important; color: #000000 !important; } ' +
                 '.ufo .calendar-header-day-title, .ufo .matrix-cell-component-title { color: inherit !important; } ' +
                 '.ufo .webGrid-header-bar { height: 32px; margin: 0; background: rgb(255,255,255); background: linear-gradient(0deg, rgba(255,255,255,1) 0%, rgba(152,180,208,1) 1%, rgba(164,190,217,1) 50%, rgba(185,209,234,1) 100%); }';
 
