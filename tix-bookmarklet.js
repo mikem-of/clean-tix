@@ -35,36 +35,56 @@ const bookmarkletCode = () => {
             });
         }
 
-        function isRowExpanded(toggle$, row$) {
-            const ariaExpanded = toggle$.attr('aria-expanded') ?? row$.attr('aria-expanded');
-            if (ariaExpanded !== undefined) {
-                return ariaExpanded === 'true';
-            }
-            const next$ = row$.next();
-            return next$.is(':visible') && next$.find('.type-of-work-title').length > 0;
-        }
+        const wait = (ms) => new Promise(resolve => setTimeout(resolve, ms));
 
-        function expandAllRows(matrixContainer$) {
-            const matrix$ = matrixContainer$.find('.matrix-component:eq(0)');
-            let clicked = false;
-            matrix$.find('.toggle').not('.type-of-work-title .toggle').each((i, el) => {
-                const toggle$ = $(el);
-                const row$ = toggle$.closest('.matrix-row-component');
-                if (row$.length && !isRowExpanded(toggle$, row$)) {
-                    el.click();
-                    clicked = true;
+        // Toggle state is not reliably exposed in the DOM. Prefer the header "toggle all"
+        // button (pressing it twice opens everything); otherwise click each row toggle.
+        // In both cases a click that reduced the visible work-type rows is undone.
+        async function expandAllRows(matrixContainer$) {
+            const matrix$ = () => matrixContainer$.find('.matrix-component:eq(0)');
+            const visibleRows = () => matrix$().find('.type-of-work-title:visible').length;
+            const headerSelector = '.matrix-component-header .toggle, .matrix-row-component.header .toggle';
+
+            const toggleAll = matrixContainer$.find(headerSelector).get(0);
+            if (toggleAll) {
+                toggleAll.click();
+                await wait(300);
+                const afterFirst = visibleRows();
+                toggleAll.click();
+                await wait(300);
+                if (visibleRows() < afterFirst) {
+                    toggleAll.click();
+                    await wait(300);
                 }
-            });
-            return clicked;
+                return;
+            }
+
+            const processed = new Set();
+            let pending;
+            do {
+                pending = matrix$().find('.toggle').not('.type-of-work-title .toggle').not(headerSelector).toArray()
+                    .filter(el => !processed.has(el));
+                for (const el of pending) {
+                    processed.add(el);
+                    if (!el.isConnected) {
+                        continue;
+                    }
+                    const before = visibleRows();
+                    el.click();
+                    await wait(250);
+                    if (visibleRows() < before) {
+                        el.click();
+                        await wait(250);
+                    }
+                }
+            } while (pending.length);
         }
 
         if (!cleaned) {
 
             const matrixContainer$ = $('.webGrid:eq(0)');
-            if (expandAllRows(matrixContainer$)) {
-                setTimeout(() => mergeMatrixRows(matrixContainer$), 500);
-            }
             mergeMatrixRows(matrixContainer$);
+            expandAllRows(matrixContainer$).then(() => mergeMatrixRows(matrixContainer$));
 
             const observer = new MutationObserver((mutationsList, observer) => {
                 if (mutationsList.filter(m => m.target.classList.contains('matrix-component')).length > 0) {
