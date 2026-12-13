@@ -35,9 +35,34 @@ const bookmarkletCode = () => {
             });
         }
 
+        function isRowExpanded(toggle$, row$) {
+            const ariaExpanded = toggle$.attr('aria-expanded') ?? row$.attr('aria-expanded');
+            if (ariaExpanded !== undefined) {
+                return ariaExpanded === 'true';
+            }
+            return row$.next().find('.type-of-work-title').length > 0;
+        }
+
+        function expandAllRows(matrixContainer$) {
+            const matrix$ = matrixContainer$.find('.matrix-component:eq(0)');
+            let clicked = false;
+            matrix$.find('.toggle').not('.type-of-work-title .toggle').each((i, el) => {
+                const toggle$ = $(el);
+                const row$ = toggle$.closest('.matrix-row-component');
+                if (row$.length && !isRowExpanded(toggle$, row$)) {
+                    el.click();
+                    clicked = true;
+                }
+            });
+            return clicked;
+        }
+
         if (!cleaned) {
 
             const matrixContainer$ = $('.webGrid:eq(0)');
+            if (expandAllRows(matrixContainer$)) {
+                setTimeout(() => mergeMatrixRows(matrixContainer$), 500);
+            }
             mergeMatrixRows(matrixContainer$);
 
             const observer = new MutationObserver((mutationsList, observer) => {
