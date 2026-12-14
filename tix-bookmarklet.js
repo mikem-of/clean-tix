@@ -1,5 +1,5 @@
 const bookmarkletCode = () => {
-    const version = 'v3.1.1';
+    const version = 'v4.0.0';
 
     const loadjQuery = (callback) => {
         const script = document.createElement('script');
@@ -15,24 +15,54 @@ const bookmarkletCode = () => {
 
         function mergeMatrixRows(matrixContainer$) {
             const matrix$ = matrixContainer$.find('.matrix-component:eq(0)');
-            matrix$.find('.type-of-work-title:contains(Direct hours)').each((v, el) => {
-                const $el = $(el);
-                const $topLevel = $el.parent().parent().prev();
-                const $description = $topLevel.find('.title-part-item.is-title-part-item-description:eq(0)');
-                let dsc;
-                if ($description.length) {
-                    dsc = $description.text().trim();
-                } else {
-                    const startIndexName = $topLevel.text().search(/[a-zA-Z]/);
-                    dsc = $topLevel.text().substring(startIndexName);
-                }
-                const $title = $el.find('.title-part-item:eq(0)');
-                const suffix = ': ' + dsc;
-                if (!$title.text().trim().endsWith(suffix)) {
-                    $title.append(suffix);
-                }
-                $topLevel.hide();
+            const titlePaddingProperty = '--clean-tix-title-padding';
+            matrix$.find('.clean-tix-prefix').remove();
+            matrix$.find('.clean-tix-merged').removeClass('clean-tix-merged');
+            matrix$.find('.clean-tix-promoted-title').removeClass('clean-tix-promoted-title').each((_, cell) => {
+                cell.style.removeProperty(titlePaddingProperty);
             });
+
+            /* AFAS renders the hierarchy as siblings in depth-first order. */
+            const path = [];
+            const rows = [];
+            matrix$.find('.matrix-row-component').each((_, row) => {
+                const match = row.className.match(/\bnested-matrix-row-component-level-(\d+)\b/);
+                if (!match) {
+                    path.length = 0;
+                    return;
+                }
+                const level = Number(match[1]);
+                path.length = level;
+                const parent = path[level - 1];
+                const title = row.querySelector('.type-of-work-title .is-title-part-item-description');
+                const node = { row, title, children: [] };
+                if (parent) {
+                    parent.children.push(node);
+                }
+                path.push(node);
+                rows.push(node);
+            });
+
+            /* Parents come first, so each child inherits the full path up to the last fork. */
+            for (const node of rows) {
+                const { row, title, children } = node;
+                if (children.length !== 1 || !title?.textContent.trim()) {
+                    continue;
+                }
+                const child = children[0];
+                if (!child.title?.textContent.trim()) {
+                    continue;
+                }
+                $('<span class="clean-tix-prefix"></span>').text(title.textContent.trim() + ' > ').prependTo(child.title);
+                const parentCell = title.closest('.matrix-cell-component');
+                const childCell = child.title.closest('.matrix-cell-component');
+                if (parentCell && childCell) {
+                    child.titlePadding = node.titlePadding ?? getComputedStyle(parentCell).paddingInlineStart;
+                    childCell.style.setProperty(titlePaddingProperty, child.titlePadding);
+                    childCell.classList.add('clean-tix-promoted-title');
+                }
+                row.classList.add('clean-tix-merged');
+            }
         }
 
         const wait = (ms) => new Promise(resolve => setTimeout(resolve, ms));
@@ -64,14 +94,15 @@ const bookmarkletCode = () => {
             const webGrid = document.getElementsByClassName('webGrid')[0];
             const observerOptions = {
                 attributes: true,
-                childList: false,
+                childList: true,
                 subtree: true
             };
 
             /* Pause the observer while merging: hiding rows mutates attributes, which
                would otherwise retrigger the observer in an endless loop. */
             const observer = new MutationObserver((mutationsList) => {
-                if (mutationsList.some(m => m.target.classList.contains('matrix-component'))) {
+                if (mutationsList.some(m => m.target.classList.contains('matrix-component') ||
+                    (m.type === 'childList' && m.target.matches('.matrix-component-body, .type-of-work-title, .is-title-part-item-description')))) {
                     safeMerge();
                 }
             });
@@ -119,6 +150,8 @@ const bookmarkletCode = () => {
             $('body').append([cleanTixVersion$]);
 
             const styles =
+                '.matrix-row-component.clean-tix-merged { display: none !important; } ' +
+                '.matrix-cell-component.clean-tix-promoted-title { padding-inline-start: var(--clean-tix-title-padding) !important; } ' +
                 '.weeknr { background-color: antiquewhite !important; font-size: 0.7em !important; font-style: italic; } ' +
                 '.type-of-work-title .toggle {visibility: hidden !important; pointer-events: none !important;} ' +
                 '.is-focussed, .is-focussed .input { background-color: lightyellow !important;} ' +
