@@ -21,8 +21,8 @@ const bookmarkletCode = () => {
         function mergeMatrixRows(matrixContainer$) {
             const matrix$ = matrixContainer$.find('.matrix-component:eq(0)');
             const titlePaddingProperty = '--clean-tix-title-padding';
-            matrix$.find('.clean-tix-path, .clean-tix-path-code, .clean-tix-category-dot').remove();
-            matrix$.find('.clean-tix-original-description').removeClass('clean-tix-original-description');
+            matrix$.find('.clean-tix-path, .clean-tix-category-dot').remove();
+            matrix$.find('.clean-tix-original-title-item').removeClass('clean-tix-original-title-item');
             matrix$.find('.clean-tix-merged').removeClass('clean-tix-merged');
             matrix$.find('.clean-tix-promoted-title').removeClass('clean-tix-promoted-title').each((_, cell) => {
                 cell.style.removeProperty(titlePaddingProperty);
@@ -53,19 +53,17 @@ const bookmarkletCode = () => {
 
             /* Pass the path and indentation down before hiding each group. */
             for (const node of rows) {
-                const { row, title, category, codeElement, children, ancestorDescriptions = [], ancestorCodes = [], titlePadding } = node;
+                const { row, title, category, codeElement, children, ancestors = [], titlePadding } = node;
                 const description = title?.textContent.trim();
                 if (!description) {
                     continue;
                 }
                 const titleCell = title.closest('.matrix-cell-component');
                 if (children.length && children.every(child => child.title?.textContent.trim())) {
-                    const childDescriptions = [...ancestorDescriptions, description];
-                    const childCodes = codeElement ? [...ancestorCodes, codeElement] : ancestorCodes;
+                    const childAncestors = [...ancestors, node];
                     const childPadding = titlePadding ?? (titleCell && getComputedStyle(titleCell).paddingInlineStart);
                     for (const child of children) {
-                        child.ancestorDescriptions = childDescriptions;
-                        child.ancestorCodes = childCodes;
+                        child.ancestors = childAncestors;
                         child.titlePadding = childPadding;
                     }
                     row.classList.add('clean-tix-merged');
@@ -73,31 +71,48 @@ const bookmarkletCode = () => {
                 }
 
                 let label = title;
-                if (ancestorDescriptions.length) {
-                    const descriptions = description === 'Direct hours' ? ancestorDescriptions : [...ancestorDescriptions, description];
-                    label = document.createElement('span');
-                    label.className = title.className + ' clean-tix-path';
-                    descriptions.forEach((part, index) => {
-                        if (index > 0) {
-                            label.append(' \u2022 ');
+                if (ancestors.length) {
+                    const pathItems = description === 'Direct hours' ? ancestors : [...ancestors, node];
+                    const columns = document.createElement('span');
+                    columns.className = 'clean-tix-path';
+                    const project = document.createElement('span');
+                    project.className = 'clean-tix-project';
+                    const activity = document.createElement('span');
+                    activity.className = 'clean-tix-activity';
+                    columns.append(project, activity);
+                    pathItems.forEach(({ title: source, codeElement: code }, index) => {
+                        const column = index === 0 ? project : activity;
+                        if (index > 1) {
+                            const separator = document.createElement('span');
+                            separator.className = 'clean-tix-path-separator';
+                            separator.textContent = '\u00a0\u2022\u00a0';
+                            column.append(separator);
                         }
+                        const part = source.textContent.trim();
+                        const segment = source.cloneNode(false);
+                        segment.removeAttribute('id');
+                        segment.classList.add('clean-tix-path-segment');
                         if (index === 1) {
                             const activity = document.createElement('b');
                             activity.textContent = part;
-                            label.append(activity);
+                            segment.append(activity);
                         } else {
-                            label.append(part);
+                            segment.textContent = part;
                         }
+                        if (code) {
+                            const badge = code.cloneNode(true);
+                            badge.removeAttribute('id');
+                            badge.classList.add('clean-tix-path-code');
+                            column.append(badge);
+                        }
+                        column.append(segment);
                     });
-                    /* Each leaf needs its own native badges without moving AFAS's originals or duplicating their IDs. */
-                    const badges = ancestorCodes.map(element => {
-                        const badge = element.cloneNode(true);
-                        badge.removeAttribute('id');
-                        badge.classList.add('clean-tix-path-code');
-                        return badge;
-                    });
-                    title.before(label, ...badges);
-                    title.classList.add('clean-tix-original-description');
+                    title.before(columns);
+                    title.classList.add('clean-tix-original-title-item');
+                    if (pathItems.includes(node)) {
+                        codeElement?.classList.add('clean-tix-original-title-item');
+                    }
+                    label = project;
                     if (titleCell && titlePadding) {
                         titleCell.style.setProperty(titlePaddingProperty, titlePadding);
                         titleCell.classList.add('clean-tix-promoted-title');
@@ -227,8 +242,15 @@ const bookmarkletCode = () => {
 
             const styles =
                 '.matrix-row-component.clean-tix-merged { display: none !important; } ' +
-                '.clean-tix-original-description { display: none !important; } ' +
-                '.clean-tix-path-code { margin-inline-start: 4px; } ' +
+                '.clean-tix-path { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); flex: 1 1 100%; min-width: 0; } ' +
+                '.clean-tix-project, .clean-tix-activity { display: flex; align-items: center; min-width: 0; } ' +
+                '.clean-tix-project { padding-inline-end: 8px; } ' +
+                '.clean-tix-activity { border-inline-start: 1px solid color-mix(in srgb, currentColor 20%, transparent); padding-inline-start: 8px; } ' +
+                '.clean-tix-path-segment { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } ' +
+                '.clean-tix-path .clean-tix-category-dot { flex-shrink: 0; } ' +
+                '.clean-tix-original-title-item { display: none !important; } ' +
+                '.clean-tix-path-code { flex-shrink: 0; margin-inline: 4px 6px; } ' +
+                '.clean-tix-path-separator { flex: 0 0 auto; } ' +
                 '.clean-tix-category-dot { display: inline-block; width: 8px; height: 8px; margin-inline-end: 6px; border-radius: 50%; vertical-align: 0.05em; } ' +
                 '.matrix-cell-component.clean-tix-promoted-title { padding-inline-start: var(--clean-tix-title-padding) !important; } ' +
                 '.weeknr { background-color: antiquewhite !important; font-size: 0.7em !important; font-style: italic; } ' +
