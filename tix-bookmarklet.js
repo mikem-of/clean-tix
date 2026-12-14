@@ -188,6 +188,7 @@ const bookmarkletCode = () => {
 
             const matrixContainer$ = $('.webGrid:eq(0)');
             const webGrid = document.getElementsByClassName('webGrid')[0];
+            webGrid.classList.add('clean-tix-hide-codes');
             const observerOptions = {
                 attributes: true,
                 childList: true,
@@ -227,14 +228,32 @@ const bookmarkletCode = () => {
             const ufoBtn$ = $('<img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABgAAAAYCAYAAADgdz34AAAABHNCSVQICAgIfAhkiAAAAAFzUkdCAK7OHOkAAAAEZ0FNQQAAsY8L/GEFAAAACXBIWXMAAAsTAAALEwEAmpwYAAAAGXRFWHRTb2Z0d2FyZQB3d3cuaW5rc2NhcGUub3Jnm+48GgAABJBJREFUSEu9lXtMW1Ucx7+3LwoFWkpfDLDtaMd4bDyKwswQx5RgNgGZi9MMEreRJZK4DUWzmP2jic6o8xkx0S1mW9grbokOZZsgKJBtEEAynLyFUug2qIAtr5Zez32wUQYsUeMn+eWe8/2dc37nnN/93UvhwWwGRRUoteaNQQrdQ4zgHL9lddg762maPk66PzLacqwUQC+SBB6LSt2Z+XDGTmg04bzM4Ryzo63hFJprv66ZnZrYRaQ+zuPLcgHWB2nWXrHkvKWJi46Hn5+Ul33xuGfgsHfh8umDI7etN7KI1MJ57rFUALVMtbrFmLon3N1zEjQlRsaOMgSFhPFuDtfEHfxUvhcCegZ6yy40VX9pHx3qSCIuOzeCQ8g/76JPKXzO/NjLBZOD9UhLiIBOq8LwqAeaiFh+BEdfezWMqmkYDQZ09dqwcWtpYPvVM+E07f2GH8Ky+ASRxrSiNkt2iSJ4zo6ac6/DKh2CzOEPuSIcngAnhAIBRC4Zxhw2TKgmETmpQ8az70CpNaHyRIn3t8YLa8g6Pdxy95/gRWPa7jyj3gyFXIkIczqaLpaBzjch+VA+El/IgjFvAyKeXgda5IH9UjPy9pxAiNrIThZLZdTNxgs20qxnBYKAf86ToghPRICEi1t78TCoNzLxZHEhwpU6VmMQSiWILczGE2Wl+KXiXV4FwgxMCpDCdnh8AlAisVoslUMkoDD8Rws6VnVjzaMWuGo7WP/cjJs1hoGqJqjXR8EvWYjB7musJvGTQeIfpGE7PL4BIOS2TjLT1foDkGWGMVAHt3OKlX9+5VPUHvgYpMBYjfbSMG97HJ2t37N+BiEl8llz8RXdZWx0gKRcDoU0CKb8DFbb9FkJMj9/lRQ2hajcdAj9xAjS6zDusLL+pVg2gJeeIyeh2MVWgvXTXr53P8sG+K/4vwN4MTU+hInRQXhmp4HbTrhsI3Da7qxoHvc0JhyDrLFXu4CFF5ylD407vzoiTiYS//OD9d/6farT2rqdNCuY/nyAJJMmpe6lLUcCZEoKN/quIsaQguAAJe/m6LA2w+v1IkbvU0twTo2hve864oypkEoCcOTsvum2nnrm1bvObFUU7K86XpjxZoAqLBhHL5Ui+pEqHK3cx06e59fuOvS6PoDN8wmaOqp5leOrygOITq0izxKIhGIUP3NYqpKHMT8j9i62bYotiNdqNRCQCvbCBUtiGARirrjm+WvyT0SbQrGWGNP2QTAJSwL5nAtcbFcmDUbuxqJo0nyeqdzXdmw4lKDWySEQUuSbsw4nz3QgM2E3QhZUfYTahGtNDtgHtNhs2Q4BdS9POkU8ys92ISu5CIpAFatplZH4ruGYm8nB3jRT7hcmfQz+TXIXYxvpxZWm0/vnk2whNr/d4px0w5aCnBgI1bIHVjID8206db4d5769eZl0P+JUjBBrXGo2c237E82qg4W5MaHZT0VDH0XeJpKfxczOzqGmoR9vf1jnaGwZfo9I7xPzsE6elbbnT2wrsaxValmSQR9iCAyUKJgZLpd7vN861u/2eCtUCr/y9i5HPxk3yUzyBfgbuDWFeeKABJ8AAAAASUVORK5CYII=">');
             ufoBtn$.on('click', () => body$.toggleClass('ufo'));
 
+            const eyeIcon = contents => 'data:image/svg+xml,' + encodeURIComponent(
+                '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#1f2e38" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">' +
+                contents + '</svg>'
+            );
+            const shownIcon = eyeIcon('<path d="M2 12s3.6-6 10-6 10 6 10 6-3.6 6-10 6-10-6-10-6Z"/><circle cx="12" cy="12" r="2.5"/>');
+            const hiddenIcon = eyeIcon('<path d="m3 3 18 18M10 6.2c.6-.1 1.3-.2 2-.2 6.4 0 10 6 10 6a17 17 0 0 1-3.3 3.6M6.1 7.9A18.2 18.2 0 0 0 2 12s3.6 6 10 6c1.3 0 2.5-.3 3.6-.7"/>');
+            const codesIcon = document.createElement('img');
+            codesIcon.alt = '';
+            codesIcon.src = hiddenIcon;
+            const codesToggle$ = $('<button type="button" class="clean-tix-codes-toggle" aria-label="Show codes" aria-pressed="false" title="Show codes"></button>').append(codesIcon);
+            codesToggle$.on('click', event => {
+                const button = event.currentTarget;
+                const hidden = webGrid.classList.toggle('clean-tix-hide-codes');
+                button.setAttribute('aria-pressed', String(!hidden));
+                button.title = hidden ? 'Show codes' : 'Hide codes';
+                codesIcon.src = hidden ? hiddenIcon : shownIcon;
+            });
+
             const ufoTitle$ = $('<span class="ufo-title"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABEAAAAPCAMAAAA1b9QjAAAAAXNSR0IArs4c6QAAAARnQU1BAACxjwv8YQUAAAASUExURcDAwAD//////wAAAICAgAAAAOyIeQwAAAAGdFJOU///////ALO/pL8AAAAJcEhZcwAAFiQAABYkAZsVxhQAAABSSURBVChTXc3RFkAhBERRxP//8p0hqXueamdF4h9FUN1YiqqO9gyQ2mJGhJYsZIxYgvnWmSFegsOZ8S1si18iXPmI+9mF8LzwRUaN1DygkiniA5isAyT9Q9fKAAAAAElFTkSuQmCC" /> UFO</span>');
 
             const contentHeader = document.querySelector('afas-content-header');
             if (contentHeader) {
-                const actions$ = $('<span class="clean-tix-actions" slot="suffix-actions"></span>').append([ufoTitle$, ufoBtn$, toggleSidePanelBtn$]);
+                const actions$ = $('<span class="clean-tix-actions" slot="suffix-actions"></span>').append([ufoTitle$, ufoBtn$, codesToggle$, toggleSidePanelBtn$]);
                 $(contentHeader).prepend(actions$);
             } else {
-                $('.icons-right').prepend([ufoTitle$, ufoBtn$, toggleSidePanelBtn$]);
+                $('.icons-right').prepend([ufoTitle$, ufoBtn$, codesToggle$, toggleSidePanelBtn$]);
             }
 
             const cleanTixVersion$ = $('<div class="clean-tix-version"><a href="https://waterstraal.github.io/clean-tix/" target="_blank">Clean TIX ' + version + '</a></div>');
@@ -249,6 +268,7 @@ const bookmarkletCode = () => {
                 '.clean-tix-path-segment { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } ' +
                 '.clean-tix-path .clean-tix-category-dot { flex-shrink: 0; } ' +
                 '.clean-tix-original-title-item { display: none !important; } ' +
+                '.clean-tix-hide-codes .type-of-work-title .is-title-part-item-code { display: none !important; } ' +
                 '.clean-tix-path-code { flex-shrink: 0; margin-inline: 4px 6px; } ' +
                 '.clean-tix-path-separator { flex: 0 0 auto; } ' +
                 '.clean-tix-category-dot { display: inline-block; width: 8px; height: 8px; margin-inline-end: 6px; border-radius: 50%; vertical-align: 0.05em; } ' +
@@ -263,6 +283,10 @@ const bookmarkletCode = () => {
                 '.enlarge-icon { display: none !important; }  ' +
                 '.icons-right > *, .clean-tix-actions > * { cursor: pointer !important; }  ' +
                 '.clean-tix-actions { display: inline-flex; align-items: center; gap: 8px; margin-right: 8px; }  ' +
+                '.clean-tix-codes-toggle { display: inline-grid; place-items: center; box-sizing: border-box; inline-size: 24px; block-size: 24px; padding: 2px; border: 0; border-radius: 4px; background: transparent; color: inherit; vertical-align: middle; } ' +
+                '.clean-tix-codes-toggle:hover { background: color-mix(in srgb, currentColor 12%, transparent); } ' +
+                '.clean-tix-codes-toggle:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; } ' +
+                '.clean-tix-codes-toggle img { inline-size: 100%; block-size: 100%; } ' +
                 '.clean-tix-version { text-align:center; padding: 4px; }  ' +
                 '.clean-tix-version a { color:lightgray; font-size:10px; }  ' +
                 '.rea-list-icon.remove, .ufo-title { display:none; } ' +
