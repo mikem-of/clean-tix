@@ -21,7 +21,7 @@ const bookmarkletCode = () => {
         function mergeMatrixRows(matrixContainer$) {
             const matrix$ = matrixContainer$.find('.matrix-component:eq(0)');
             const titlePaddingProperty = '--clean-tix-title-padding';
-            matrix$.find('.clean-tix-path, .clean-tix-category-dot').remove();
+            matrix$.find('.clean-tix-path, .clean-tix-path-code, .clean-tix-category-dot').remove();
             matrix$.find('.clean-tix-original-description').removeClass('clean-tix-original-description');
             matrix$.find('.clean-tix-merged').removeClass('clean-tix-merged');
             matrix$.find('.clean-tix-promoted-title').removeClass('clean-tix-promoted-title').each((_, cell) => {
@@ -42,7 +42,8 @@ const bookmarkletCode = () => {
                 const parent = path[level - 1];
                 const title = row.querySelector('.type-of-work-title .is-title-part-item-description');
                 const category = parent?.category || row.dataset.rowKey || title?.textContent.trim();
-                const node = { row, title, category, children: [] };
+                const codeElement = row.querySelector('.type-of-work-title .is-title-part-item-code');
+                const node = { row, title, category, codeElement, children: [] };
                 if (parent) {
                     parent.children.push(node);
                 }
@@ -52,7 +53,7 @@ const bookmarkletCode = () => {
 
             /* Pass the path and indentation down before hiding each group. */
             for (const node of rows) {
-                const { row, title, category, children, ancestorDescriptions = [], titlePadding } = node;
+                const { row, title, category, codeElement, children, ancestorDescriptions = [], ancestorCodes = [], titlePadding } = node;
                 const description = title?.textContent.trim();
                 if (!description) {
                     continue;
@@ -60,9 +61,11 @@ const bookmarkletCode = () => {
                 const titleCell = title.closest('.matrix-cell-component');
                 if (children.length && children.every(child => child.title?.textContent.trim())) {
                     const childDescriptions = [...ancestorDescriptions, description];
+                    const childCodes = codeElement ? [...ancestorCodes, codeElement] : ancestorCodes;
                     const childPadding = titlePadding ?? (titleCell && getComputedStyle(titleCell).paddingInlineStart);
                     for (const child of children) {
                         child.ancestorDescriptions = childDescriptions;
+                        child.ancestorCodes = childCodes;
                         child.titlePadding = childPadding;
                     }
                     row.classList.add('clean-tix-merged');
@@ -76,7 +79,7 @@ const bookmarkletCode = () => {
                     label.className = title.className + ' clean-tix-path';
                     descriptions.forEach((part, index) => {
                         if (index > 0) {
-                            label.append(' > ');
+                            label.append(' \u2022 ');
                         }
                         if (index === 1) {
                             const activity = document.createElement('b');
@@ -86,7 +89,14 @@ const bookmarkletCode = () => {
                             label.append(part);
                         }
                     });
-                    title.before(label);
+                    /* Each leaf needs its own native badges without moving AFAS's originals or duplicating their IDs. */
+                    const badges = ancestorCodes.map(element => {
+                        const badge = element.cloneNode(true);
+                        badge.removeAttribute('id');
+                        badge.classList.add('clean-tix-path-code');
+                        return badge;
+                    });
+                    title.before(label, ...badges);
                     title.classList.add('clean-tix-original-description');
                     if (titleCell && titlePadding) {
                         titleCell.style.setProperty(titlePaddingProperty, titlePadding);
@@ -173,7 +183,8 @@ const bookmarkletCode = () => {
                would otherwise retrigger the observer in an endless loop. */
             const observer = new MutationObserver((mutationsList) => {
                 if (mutationsList.some(m => m.target.classList.contains('matrix-component') ||
-                    (m.type === 'childList' && m.target.matches('.matrix-component-body, .type-of-work-title, .is-title-part-item-description')))) {
+                    (m.type === 'childList' && m.target.matches('.matrix-component-body, .type-of-work-title, .title-part, .is-title-part-item-description')) ||
+                    (m.attributeName === 'shortcut' && m.target.matches('.is-title-part-item-code:not(.clean-tix-path-code)')))) {
                     safeMerge();
                 }
             });
@@ -217,6 +228,7 @@ const bookmarkletCode = () => {
             const styles =
                 '.matrix-row-component.clean-tix-merged { display: none !important; } ' +
                 '.clean-tix-original-description { display: none !important; } ' +
+                '.clean-tix-path-code { margin-inline-start: 4px; } ' +
                 '.clean-tix-category-dot { display: inline-block; width: 8px; height: 8px; margin-inline-end: 6px; border-radius: 50%; vertical-align: 0.05em; } ' +
                 '.matrix-cell-component.clean-tix-promoted-title { padding-inline-start: var(--clean-tix-title-padding) !important; } ' +
                 '.weeknr { background-color: antiquewhite !important; font-size: 0.7em !important; font-style: italic; } ' +
