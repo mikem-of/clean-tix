@@ -12,11 +12,17 @@ const bookmarkletCode = () => {
     const cleanTix = () => {
         const body$ = $('body');
         const cleaned = body$.data('cleaned');
+        const categoryColors = new Map();
+        const palette = [
+            '#0072b2', '#c45300', '#00845f', '#96567e', '#947500', '#6042a6',
+            '#ae3848', '#007987', '#785034', '#4d782e', '#36598c', '#b04085'
+        ];
 
         function mergeMatrixRows(matrixContainer$) {
             const matrix$ = matrixContainer$.find('.matrix-component:eq(0)');
             const titlePaddingProperty = '--clean-tix-title-padding';
-            matrix$.find('.clean-tix-prefix').remove();
+            matrix$.find('.clean-tix-path, .clean-tix-category-dot').remove();
+            matrix$.find('.clean-tix-original-description').removeClass('clean-tix-original-description');
             matrix$.find('.clean-tix-merged').removeClass('clean-tix-merged');
             matrix$.find('.clean-tix-promoted-title').removeClass('clean-tix-promoted-title').each((_, cell) => {
                 cell.style.removeProperty(titlePaddingProperty);
@@ -35,7 +41,8 @@ const bookmarkletCode = () => {
                 path.length = level;
                 const parent = path[level - 1];
                 const title = row.querySelector('.type-of-work-title .is-title-part-item-description');
-                const node = { row, title, children: [] };
+                const category = parent?.category || row.dataset.rowKey || title?.textContent.trim();
+                const node = { row, title, category, children: [] };
                 if (parent) {
                     parent.children.push(node);
                 }
@@ -43,25 +50,89 @@ const bookmarkletCode = () => {
                 rows.push(node);
             });
 
-            /* Parents come first, so each child inherits the full path up to the last fork. */
+            /* Pass the path and indentation down before hiding each group. */
             for (const node of rows) {
-                const { row, title, children } = node;
-                if (children.length !== 1 || !title?.textContent.trim()) {
+                const { row, title, category, children, ancestorDescriptions = [], titlePadding } = node;
+                const description = title?.textContent.trim();
+                if (!description) {
                     continue;
                 }
-                const child = children[0];
-                if (!child.title?.textContent.trim()) {
+                const titleCell = title.closest('.matrix-cell-component');
+                if (children.length && children.every(child => child.title?.textContent.trim())) {
+                    const childDescriptions = [...ancestorDescriptions, description];
+                    const childPadding = titlePadding ?? (titleCell && getComputedStyle(titleCell).paddingInlineStart);
+                    for (const child of children) {
+                        child.ancestorDescriptions = childDescriptions;
+                        child.titlePadding = childPadding;
+                    }
+                    row.classList.add('clean-tix-merged');
                     continue;
                 }
-                $('<span class="clean-tix-prefix"></span>').text(title.textContent.trim() + ' > ').prependTo(child.title);
-                const parentCell = title.closest('.matrix-cell-component');
-                const childCell = child.title.closest('.matrix-cell-component');
-                if (parentCell && childCell) {
-                    child.titlePadding = node.titlePadding ?? getComputedStyle(parentCell).paddingInlineStart;
-                    childCell.style.setProperty(titlePaddingProperty, child.titlePadding);
-                    childCell.classList.add('clean-tix-promoted-title');
+
+                let label = title;
+                if (ancestorDescriptions.length) {
+                    const descriptions = description === 'Direct hours' ? ancestorDescriptions : [...ancestorDescriptions, description];
+                    label = document.createElement('span');
+                    label.className = title.className + ' clean-tix-path';
+                    descriptions.forEach((part, index) => {
+                        if (index > 0) {
+                            label.append(' > ');
+                        }
+                        if (index === 1) {
+                            const activity = document.createElement('b');
+                            activity.textContent = part;
+                            label.append(activity);
+                        } else {
+                            label.append(part);
+                        }
+                    });
+                    title.before(label);
+                    title.classList.add('clean-tix-original-description');
+                    if (titleCell && titlePadding) {
+                        titleCell.style.setProperty(titlePaddingProperty, titlePadding);
+                        titleCell.classList.add('clean-tix-promoted-title');
+                    }
                 }
-                row.classList.add('clean-tix-merged');
+                if (!categoryColors.has(category)) {
+                    const index = categoryColors.size;
+                    categoryColors.set(category, palette[index] ?? `hsl(${index * 137.508 % 360} 65% 36%)`);
+                }
+                const dot = document.createElement('span');
+                dot.className = 'clean-tix-category-dot';
+                dot.setAttribute('aria-hidden', 'true');
+                dot.style.backgroundColor = categoryColors.get(category);
+                label.prepend(dot);
+            }
+        }
+
+        function navigateHourCells(event) {
+            const { key, target } = event;
+            const vertical = key === 'ArrowUp' || key === 'ArrowDown';
+            const horizontal = key === 'ArrowLeft' || key === 'ArrowRight';
+            if ((!vertical && !horizontal) || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || event.isComposing) {
+                return;
+            }
+            const editableInput = 'input.input:not(:disabled):not([readonly])';
+            if (!target.matches(editableInput)) {
+                return;
+            }
+            const cell = target.closest('.matrix-cell-component');
+            const row = cell?.parentElement;
+            if (!row?.matches('.matrix-component-body > .matrix-row-component')) {
+                return;
+            }
+
+            event.preventDefault();
+            event.stopPropagation();
+            const direction = key === 'ArrowUp' || key === 'ArrowLeft' ? 'previousElementSibling' : 'nextElementSibling';
+            const column = vertical ? [...row.children].indexOf(cell) : -1;
+            for (let sibling = (vertical ? row : cell)[direction]; sibling; sibling = sibling[direction]) {
+                const nextCell = vertical ? sibling.children[column] : sibling;
+                const input = nextCell?.querySelector(editableInput);
+                if (input?.getClientRects().length && getComputedStyle(input).visibility === 'visible') {
+                    input.focus();
+                    return;
+                }
             }
         }
 
@@ -119,14 +190,8 @@ const bookmarkletCode = () => {
             safeMerge();
             expandAllRows(matrixContainer$).then(safeMerge);
 
-            matrixContainer$.on('focus', '.matrix-component .input', (el) => {
-                const index = $(el.currentTarget).parents('.matrix-cell-component').index() + 1;
-                $('.matrix-cell-component:nth-child(' + index + ')').addClass('is-focussed')
-            });
-
-            matrixContainer$.on('blur', '.matrix-component .input', () => {
-                $('.matrix-cell-component').removeClass('is-focussed');
-            });
+            /* Capture plain arrows before AFAS handles them using the unflattened grid. */
+            webGrid.addEventListener('keydown', navigateHourCells, true);
 
             const sidePanel$ = $('.webGrid-side-panel');
 
@@ -151,13 +216,13 @@ const bookmarkletCode = () => {
 
             const styles =
                 '.matrix-row-component.clean-tix-merged { display: none !important; } ' +
+                '.clean-tix-original-description { display: none !important; } ' +
+                '.clean-tix-category-dot { display: inline-block; width: 8px; height: 8px; margin-inline-end: 6px; border-radius: 50%; vertical-align: 0.05em; } ' +
                 '.matrix-cell-component.clean-tix-promoted-title { padding-inline-start: var(--clean-tix-title-padding) !important; } ' +
                 '.weeknr { background-color: antiquewhite !important; font-size: 0.7em !important; font-style: italic; } ' +
                 '.type-of-work-title .toggle {visibility: hidden !important; pointer-events: none !important;} ' +
-                '.is-focussed, .is-focussed .input { background-color: lightyellow !important;} ' +
                 '.input { transition: none !important;} ' +
                 '.input:focus, .input:hover { outline-style: auto !important; outline-offset: -2px !important; box-shadow: none !important;}' +
-                '.input:focus { background-color: white !important; }  ' +
                 '.matrix-cell-component-column-title { overflow: hidden !important; }  ' +
                 '.title__day-name { visibility: hidden !important; }  ' +
                 '.title__day-name:first-letter { visibility: visible !important; }  ' +
